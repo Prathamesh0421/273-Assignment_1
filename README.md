@@ -53,6 +53,8 @@ go run service_a/main.go
 ```bash
 go run service_b/main.go
 ```
+<img width="1057" height="231" alt="Screenshot 2026-02-03 at 11 15 23 PM" src="https://github.com/user-attachments/assets/f2e33bc0-386b-4328-902d-3337a775df27" />
+
 
 ## Testing
 
@@ -102,12 +104,17 @@ Service B logs will show:
 $ curl "http://127.0.0.1:8081/call-echo?msg=hello"
 {"service":"ServiceB","message":"hello","upstream":"hello","latency":"1.234ms"}
 ```
+<img width="755" height="181" alt="Screenshot 2026-02-03 at 11 20 02 PM" src="https://github.com/user-attachments/assets/7870f87c-91c8-4288-a372-cfe19878eaec" />
+
 
 ### Failure Output (Service A Down)
 ```
 $ curl "http://127.0.0.1:8081/call-echo?msg=hello"
 {"error":"Service A is unavailable: Get \"http://localhost:8080/echo?msg=hello\": dial tcp 127.0.0.1:8080: connect: connection refused","service":"ServiceB"}
 ```
+
+<img width="1419" height="240" alt="Screenshot 2026-02-03 at 11 25 20 PM" src="https://github.com/user-attachments/assets/ad478172-2b53-4b2c-8a54-5748065577d6" />
+
 
 ## What Makes This Distributed?
 
