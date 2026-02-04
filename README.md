@@ -151,3 +151,109 @@ Example logs:
     ├── Dockerfile         # Docker build for Service B
     └── main.go            # Service B source code
 ```
+
+
+### What happens on timeout?
+
+When Service B calls Service A, it sets a **2-second timeout** using Go's `context.WithTimeout` and `http.Client.Timeout`. If Service A takes longer than 2 seconds to respond (due to network latency, slow processing, or being overloaded):
+
+1. The HTTP request is **automatically cancelled** after 2 seconds
+2. The `client.Do(req)` call returns an error with message like: `context deadline exceeded`
+3. Service B catches this error and returns an **HTTP 503 (Service Unavailable)** response to the client
+4. The error is logged with the service name and latency information
+
+Example timeout scenario:
+```json
+{
+  "error": "Service A is unavailable: context deadline exceeded",
+  "service": "ServiceB"
+}
+```
+
+This prevents Service B from hanging indefinitely while waiting for a slow or unresponsive upstream service.
+
+### What happens if Service A is down?
+
+When Service A is completely down (not running or unreachable):
+
+1. Service B attempts to connect to `http://localhost:8080/echo` (or `http://service_a:8080/echo` in Docker)
+2. The connection is **immediately refused** since no server is listening on that port
+3. The `client.Do(req)` call returns an error: `dial tcp 127.0.0.1:8080: connect: connection refused`
+4. Service B returns an **HTTP 503 (Service Unavailable)** response with a clear error message
+5. The failure is logged with `[ServiceB] ERROR: Service A is unavailable: ...`
+
+Example response when Service A is down:
+```json
+{
+  "error": "Service A is unavailable: Get \"http://localhost:8080/echo?msg=hello\": dial tcp 127.0.0.1:8080: connect: connection refused",
+  "service": "ServiceB"
+}
+```
+
+This demonstrates **fault tolerance** - Service B gracefully degrades instead of crashing when its dependency is unavailable.
+
+### What do your logs show, and how would you debug?
+
+**Log Format:**
+Both services use structured logging that includes:
+- **Service name** (`[ServiceA]` or `[ServiceB]`)
+- **HTTP method and endpoint** (`GET /echo`, `GET /call-echo`)
+- **Response status code** (`Status: 200`, `Status: 503`)
+- **Request latency** (`Latency: 5.2ms`)
+
+**Example Success Logs:**
+```
+[ServiceA] GET /echo - Status: 200 - Latency: 50µs
+[ServiceB] GET /call-echo - Status: 200 - Latency: 5.2ms
+```
+
+**Example Failure Logs:**
+```
+[ServiceB] ERROR: Service A is unavailable: dial tcp 127.0.0.1:8080: connect: connection refused
+[ServiceB] GET /call-echo - Status: 503 - Latency: 1.2ms
+```
+
+**How to Debug:**
+
+1. **Check if services are running:**
+   ```bash
+   # For Docker
+   docker-compose ps
+   
+   # For local
+   lsof -i :8080  # Check Service A
+   lsof -i :8081  # Check Service B
+   ```
+
+2. **View real-time logs:**
+   ```bash
+   # Docker logs
+   docker-compose logs -f
+   
+   # Or for specific service
+   docker-compose logs -f service_a
+   docker-compose logs -f service_b
+   ```
+
+3. **Test endpoints individually:**
+   ```bash
+   # Test Service A directly
+   curl http://127.0.0.1:8080/health
+   curl "http://127.0.0.1:8080/echo?msg=test"
+   
+   # Test Service B
+   curl http://127.0.0.1:8081/health
+   curl "http://127.0.0.1:8081/call-echo?msg=test"
+   ```
+
+4. **Check network connectivity (Docker):**
+   ```bash
+   docker network ls
+   docker network inspect 273-assignment_1_distributed-network
+   ```
+
+5. **Look for patterns in logs:**
+   - `Status: 503` indicates upstream failures
+   - `ERROR:` prefix indicates logged errors
+   - High latency values may indicate network or performance issues
+   - `connection refused` means the target service is not running
