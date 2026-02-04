@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  service_a:
+    build:
+      context: .
+      dockerfile: service_a/Dockerfile
+    ports:
+      - "8080:8080"
+    networks:
+      - distributed-network
+    healthcheck:
+      test: [ "CMD", "wget", "-q", "--spider", "http://localhost:8080/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  service_b:
+    build:
+      context: .
+      dockerfile: service_b/Dockerfile
+    ports:
+      - "8081:8081"
+    networks:
+      - distributed-network
+    environment:
+      - SERVICE_A_HOST=service_a
+    depends_on:
+      - service_a
+    healthcheck:
+      test: [ "CMD", "wget", "-q", "--spider", "http://localhost:8081/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+networks:
+  distributed-network:
+    driver: bridge
