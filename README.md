@@ -79,6 +79,11 @@ curl http://127.0.0.1:8081/health
 curl "http://127.0.0.1:8081/call-echo?msg=hello"
 # Expected: {"service":"ServiceB","message":"hello","upstream":"hello","latency":"..."}
 ```
+<img width="1055" height="240" alt="Screenshot 2026-02-04 at 12 21 06 PM" src="https://github.com/user-attachments/assets/0dfc8ce3-a5b3-4a23-9ce3-da74c6ccf856" />
+
+<img width="1055" height="240" alt="Screenshot 2026-02-04 at 12 23 00 PM" src="https://github.com/user-attachments/assets/acf88f54-5703-488a-9f01-5e60ebe23377" />
+
+
 
 ### Failure Scenario
 
